@@ -99,7 +99,7 @@
     "flags": [
       {
         "code": "over-cost-budget",
-        "text": "Cost is over budget, cited from cost-budget-check 0.3.5. It does not change the status."
+        "text": "Cost is over budget, cited from cost-budget-check 0.7.1. It does not change the status."
       }
     ],
     "next_step": "Keep the metric on the scorecard, and decide whether to scale the bet, given cost is over budget.",
@@ -107,7 +107,7 @@
     "decides": "Head of Product, Quoting squad",
     "cost_check": {
       "budget_status": "over budget",
-      "cited_from": "cost-budget-check 0.3.5"
+      "cited_from": "cost-budget-check 0.7.1"
     }
   },
   "signals": {
