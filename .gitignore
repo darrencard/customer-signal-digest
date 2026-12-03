@@ -3,3 +3,4 @@ __pycache__/
 run/
 .ruff_cache/
 .DS_Store
+dist/
