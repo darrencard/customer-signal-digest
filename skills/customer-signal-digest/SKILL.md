@@ -4,7 +4,7 @@ description: Reads what customers said about a shipped project against its landi
 license: MIT. See LICENSE in the repository root.
 metadata:
   author: Dacard
-  version: "0.3.4"
+  version: "0.3.5"
 ---
 
 # Customer Signal Digest
@@ -47,7 +47,7 @@ Run every script from the skill's root, in a run directory (`run/` by default).
 
 ### 0. Record (Landing Loop only)
 
-Find the working folder that holds `landing/<bet>.json`. The project file names its brief (`brief.path`, relative to that folder, with its sha256). The scripts refuse a brief edited after the project file opened, and an incomplete brief (the Leader Report's parser, `scripts/vendor/landing_brief.py`, lists what is missing). With no project file yet, pass `--brief`. If the project file has no `landed` key, the page says "not read yet: run did-it-land"; do not fill in a status.
+Find the working folder that holds `landing/<bet>.json`. The project file names its brief (`brief.path`, relative to that folder, with its sha256). The scripts refuse a brief edited after the project file opened, and an incomplete brief (landing-engine's parser, `scripts/landing_engine/brief.py`, lists what is missing). With no project file yet, pass `--brief`. If the project file has no `landed` key, the page says "not read yet: run did-it-land"; do not fill in a status.
 
 ### 1. Gather
 
@@ -137,8 +137,9 @@ For a Landing Loop run, lead with the page: the project's status exactly as prin
 | `rank.py` | Computes reach, ARR, frequency, recency, the 30-day trend, NPS split and score; orders the list; checks the order under 3 other weightings |
 | `validate.py` | Checks the notes you write before anything renders |
 | `digest.py` | The `inspect`, `build` and `render` commands; `build --loop` writes the `signals` key |
-| `loop.py` | Reads `landing/<bet>.json` and its brief, prints `landed.status`, computes the check, writes only `signals` |
+| `loop.py` | Reads `landing/<bet>.json` (only the keys before `signals`) and its brief, prints `landed.status`, computes the check, writes only `signals` |
 | `render_html.py` | The page in the Leader Report style and the Landing Loop's one visual family (the verdict as the heading, two stacks of signals, one next step, engineering detail folded), and its Markdown twin |
-| `vendor/` | Copied unchanged from the Leader Report at the commit in `VENDORED.json`: the brief parser, the page reader, the Zendesk and Intercom collectors, and the template. `svgkit.py`, which draws the page's picture, is copied unchanged from landing-loop at the commit under `landing-loop` in the same file |
+| `landing_engine/` | landing-engine, copied unchanged at the commit under `landing-engine` in `VENDORED.json`: the brief parser and the loop record's shared rules (read, read order, write one key) |
+| `vendor/` | Copied unchanged from the Leader Report at the commit in `VENDORED.json`: the page reader, the Zendesk and Intercom collectors, and the template. `svgkit.py`, which draws the page's picture, is copied unchanged from landing-loop at the commit under `landing-loop` in the same file |
 
 Known names are never written to disk: `run/fingerprints.json` holds only salted hashes, so the validator can check your notes for them.

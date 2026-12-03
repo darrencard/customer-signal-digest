@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5, 2026-12-02
+
+- The brief parser and the loop record's shared rules come from landing-engine (github.com/darrencard/landing-engine, 0.1.0 at 919e574), copied unchanged into `scripts/landing_engine/` by its `tools/sync.py` and pinned by sha256 in `VENDORED.json`. `scripts/vendor/landing_brief.py` and the record code in `loop.py` (load, path, figure, write) are deleted. `loop.py` keeps this skill's own parts: the brief refusal, the printed status and the `signals` key. Step 3 of the one-engine plan.
+- The record is now read in the loop's order: only schema, bet, brief and keys before `signals`. This skill reads only `landed`, so nothing it shows changes.
+- No output change: the committed Acme sample rebuilds with only the version stamp changed. Test: the engine matches its pin and the old parser copy is gone.
+
 ## 0.3.4, 2026-11-27
 
 - 12px floor: every label on the page (the header, the next step, who decides and who owns it, status lines, section labels, the figures table, owner names and due dates) renders at 12px or more. The page raises any smaller size in the vendored template and svgkit to 12px as it inlines them (was 11px), 11.5px text included; the vendored files are unchanged. A test checks no font size under 12px in the page CSS.

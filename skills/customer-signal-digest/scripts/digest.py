@@ -45,9 +45,10 @@ if sys.version_info < (3, 11):  # noqa: UP036  (the guard exists for older inter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
 
+from landing_engine import brief as landing_brief  # noqa: E402  (landing-engine, vendored unchanged; see VENDORED.json)
+
 import cluster  # noqa: E402  (sibling scripts, found through the path above)
 import dedupe  # noqa: E402
-import landing_brief  # noqa: E402  (vendored unchanged from the Leader Report)
 import loop  # noqa: E402
 import rank  # noqa: E402
 import redact  # noqa: E402
@@ -55,7 +56,7 @@ import render_html  # noqa: E402
 import signals  # noqa: E402
 import validate  # noqa: E402
 
-VERSION = "0.3.4"
+VERSION = "0.3.5"
 MAX_QUOTE = 240
 
 
@@ -224,7 +225,7 @@ def learn(args: argparse.Namespace, digest: dict) -> None:
         raise signals.Refused("--loop needs --bet, the bet's slug (its record is landing/<bet>.json).")
     folder = Path(args.loop)
     try:
-        record = loop.load(folder, args.bet)
+        record = loop.read(folder, args.bet)
         brief_file = loop.brief_path(folder, record, args.brief)
     except loop.RecordError as e:
         raise signals.Refused(str(e)) from None
@@ -240,7 +241,7 @@ def learn(args: argparse.Namespace, digest: dict) -> None:
     if args.html:
         html_path = Path(args.html)
         pages = [(html_path, render_html.page(key, args.bet)), (html_path.with_suffix(".md"), render_html.markdown(key, args.bet))]
-    out = loop.write(folder, args.bet, brief_file, record, key)
+    out = loop.write(folder, args.bet, brief_file, key)
     print(f"digest: wrote the signals key of {out} ({key['check'] or 'not checked'}).")
     for path, text in pages:
         path.parent.mkdir(parents=True, exist_ok=True)

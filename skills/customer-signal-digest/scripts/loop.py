@@ -14,49 +14,24 @@ Standard library only. Python 3.11 or later.
 from __future__ import annotations
 
 import datetime
-import hashlib
-import json
-import os
+import sys
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "landing-loop/1"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from landing_engine import record as loop_record  # noqa: E402  (vendored, unchanged; see VENDORED.json)
+from landing_engine.record import ORDER, SCHEMA, RecordError, load, path_for, sha256  # noqa: E402, F401  (the shared record rules)
+
 KEY = "signals"
 READS = ("landed",)
-ORDER = ("portfolio", "decisions", "spec", "release", "cost", "evals", "landed", "signals", "postmortem", "board_qa")
 CHECK_WORDS = ("problem still raised", "problem not raised")
-MAX_RECORD_BYTES = 2_000_000
 RECENT_DAYS = 30
 
 
-class RecordError(ValueError):
-    """A loop record that cannot be used. Nothing is written when this is raised."""
-
-
-def sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def path_for(folder: Path, bet: str) -> Path:
-    return folder / "landing" / f"{bet}.json"
-
-
-def load(folder: Path, bet: str) -> dict[str, Any] | None:
-    """The record as it stands, or None when there is none yet. Refused if it is not a landing-loop/1 record for this bet."""
-    p = path_for(folder, bet)
-    if not p.exists():
-        return None
-    if p.stat().st_size > MAX_RECORD_BYTES:
-        raise RecordError(f"{p} is over {MAX_RECORD_BYTES:,} bytes, so it is not a loop record.")
-    try:
-        record = json.loads(p.read_text(encoding="utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        raise RecordError(f"{p} is not valid JSON ({e}). Fix it or move it; it is never overwritten.") from None
-    if not isinstance(record, dict) or record.get("schema") != SCHEMA:
-        raise RecordError(f"{p} is not a {SCHEMA} record. It is left as it is.")
-    if record.get("bet") != bet:
-        raise RecordError(f"{p} is the record for {record.get('bet')!r}, not {bet!r}. It is left as it is.")
-    return record
+def read(folder: Path, bet: str) -> dict[str, Any] | None:
+    """The record as this step may read it: schema, bet, brief and only the keys before `signals`. None when there is none."""
+    return loop_record.upstream(load(folder, bet), KEY) or None
 
 
 def brief_path(folder: Path, record: dict[str, Any] | None, given: str | None) -> Path:
@@ -77,10 +52,8 @@ def brief_path(folder: Path, record: dict[str, Any] | None, given: str | None) -
 
 
 def figure(value: Any, unit: str, source: str, window: tuple[str | None, str | None], as_of: str) -> dict[str, Any]:
-    """One figure in the loop's shape. No figure without a source."""
-    if not source:
-        raise RecordError("a figure has no source. Every figure in the loop record needs one.")
-    return {"value": value, "unit": unit, "source": source, "window": {"from": window[0], "to": window[1]}, "as_of": as_of}
+    """One figure, in the engine's shape. The window comes as a (from, to) pair."""
+    return loop_record.figure(value, unit, source, window[0], window[1], as_of)
 
 
 def printed_status(record: dict[str, Any] | None) -> dict[str, Any]:
@@ -220,16 +193,6 @@ def signals_key(digest: dict[str, Any], record: dict[str, Any] | None, brief: An
     }
 
 
-def write(folder: Path, bet: str, brief_file: Path, record: dict[str, Any] | None, key: dict[str, Any]) -> Path:
+def write(folder: Path, bet: str, brief_file: Path, key: dict[str, Any]) -> Path:
     """Write the `signals` key. A new record gets schema, bet and brief; an existing one keeps every other key unchanged."""
-    p = path_for(folder, bet)
-    if record is None:
-        rel = Path(os.path.relpath(brief_file.resolve(), folder.resolve())).as_posix()
-        record = {"schema": SCHEMA, "bet": bet, "brief": {"path": rel, "sha256": sha256(brief_file)}}
-    record = dict(record)
-    record[KEY] = key
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(p)
-    return p
+    return loop_record.write(folder, bet, KEY, key, brief_file)
