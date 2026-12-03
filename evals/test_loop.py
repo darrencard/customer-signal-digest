@@ -71,7 +71,17 @@ class Vendored(unittest.TestCase):
         for rel, meta in pins["files"].items():
             with self.subTest(rel):
                 self.assertEqual(hashlib.sha256((SKILL / rel).read_bytes()).hexdigest(), meta["sha256"])
-        self.assertTrue(pins["files"]["scripts/vendor/landing_brief.py"]["sha256"].startswith("2d13573543c74ebe"))
+
+    def test_engine_matches_its_landing_engine_pin(self) -> None:
+        # Every skill in the loop pins the same engine, so the brief and the record are read one way.
+        pin = json.loads((SKILL / "VENDORED.json").read_text())["landing-engine"]
+        self.assertRegex(pin["commit"], r"^[0-9a-f]{40}$")
+        on_disk = {f"scripts/landing_engine/{p.name}" for p in (SCRIPTS / "landing_engine").glob("*.py")}
+        self.assertEqual(set(pin["files"]), on_disk, "run landing-engine tools/sync.py")
+        for rel, meta in pin["files"].items():
+            with self.subTest(rel):
+                self.assertEqual(hashlib.sha256((SKILL / rel).read_bytes()).hexdigest(), meta["sha256"], f"{rel} changed; never edit it here")
+        self.assertFalse((SCRIPTS / "vendor" / "landing_brief.py").exists(), "the engine's brief parser replaces vendor/landing_brief.py")
 
     def test_status_rule_is_never_called(self) -> None:
         for p in SCRIPTS.glob("*.py"):
@@ -437,9 +447,9 @@ class Visual(unittest.TestCase):
 
     def test_the_header_prints_the_plain_name_and_the_code_name_is_for_engineers(self) -> None:
         self.assertEqual(re.search(r'<span class="sk-meta"><span>(.*?)</span>', self.page).group(1), "Customer signals")
-        self.assertTrue(self.md.split("\n")[2].startswith("Customer signals v0.3.4."))
-        self.assertIn("Built by customer-signal-digest 0.3.4.", self.page.split("For your engineers", 1)[1])
-        self.assertIn("Built by customer-signal-digest 0.3.4.", self.md.split("## For your engineers", 1)[1])
+        self.assertTrue(self.md.split("\n")[2].startswith("Customer signals v0.3.5."))
+        self.assertIn("Built by customer-signal-digest 0.3.5.", self.page.split("For your engineers", 1)[1])
+        self.assertIn("Built by customer-signal-digest 0.3.5.", self.md.split("## For your engineers", 1)[1])
 
     def test_the_page_follows_the_sample_anatomy(self) -> None:
         body = self.page.split('<main class="solo">', 1)[1]
@@ -448,7 +458,7 @@ class Visual(unittest.TestCase):
         self.assertEqual(at, sorted(at))
         self.assertEqual(body.count("<h1>"), 1)
         self.assertIn("<details><summary>For your engineers</summary>", body)
-        self.assertIn('<span>Customer signals</span><span>As of <span class="nw">2026-11-26</span></span><span>v0.3.4</span>', body)
+        self.assertIn('<span>Customer signals</span><span>As of <span class="nw">2026-11-26</span></span><span>v0.3.5</span>', body)
         self.assertNotIn("Book a call", body, "a sample is the skill's own output: no call to action")
 
 
